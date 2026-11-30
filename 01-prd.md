@@ -1,6 +1,6 @@
 
 BU-SEN 209
-Project: Ukeke– On-Demand Keke App for Babcock Universits
+Project: keke–4BU - On-Demand Keke App for Babcock Universits
 
  1. Architectural Layer and Step
 
@@ -35,7 +35,7 @@ The backend for CampusRide will have the following main components:
 
   3. Why We Chose This Technology Approach
 
-We chose a **Backend-as-a-Service (Firebase)** approach for the MVP instead of building a full custom backend from scratch.
+We chose a Backend-as-a-Service (Firebase) approach for the MVP instead of building a full custom backend from scratch.
 
 Reasons:
 - Faster to build for a student team with limited time.
