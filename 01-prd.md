@@ -1,47 +1,58 @@
 
-BU-SEN 209
-Project: keke–4BU - On-Demand Keke App for Babcock Universits
+BU-SEN 209 | Architectural Layers and Steps 
+Isiguzoro Ekeledilichukwu Godwin 25/1643
+Project: Keke4Bu – On-Demand Keke for Babcock University
 
- 1. Architectural Layer and Step
+  1. Architectural Layer and Step
 
-We are currently at the Application Architecture / High-Level Design** step.
+We are at the high-level architecture design step (after the PRD).
 
-After completing the PRD (problem definition and MVP scope), the next logical step is to decide the major layers of the system and how they will interact before writing code. This helps the team understand what we are building and why before choosing specific libraries or frameworks.
+A layer is a part of the backend that has one clear job. Requests always pass through the layers in the same order.  
+A step is one action that happens to a request as it moves through those layers.
 
-  2. Components of the Backend
+CampusRide uses five layers:
 
-The backend for CampusRide will have the following main components:
+1. Routes  
+2. Middleware  
+3. Controller  
+4. Model  
+5. Database  
 
-1. Authentication Service  
-   Handles student and driver registration and login. Stores user role (passenger or driver).
+ 2. One Request, Six Steps (Ada-style Story)
 
-2. Ride Request Service
-   Receives a new ride request (pickup location + destination), stores it, and triggers matching.
+Student requests a keke: POST /api/rides
 
-3. Matching / Dispatch Service
-   Finds the nearest available online driver and sends them the request.
+| Step | Layer       | What happens |
+|------|-------------|--------------|
+| 1    | Routes      | Request is matched to the ride controller |
+| 2    | Middleware  | Checks that the student is logged in and validates pickup + destination |
+| 3    | Controller  | Receives the valid request and calls the model |
+| 4    | Model       | Prepares the ride data and runs INSERT into rides table |
+| 5    | Database    | PostgreSQL stores the row and generates an ID |
+| 6    | Controller  | Sends 201 Created with the ride details as JSON |
 
-4. Real-time Communication Layer
-   Pushes notifications and live updates (request accepted, driver location, trip status) to the mobile apps.
+If the destination is missing or the student is not logged in, the request is rejected at step 2. The database is never touched.
 
-5. Location Service
-   Stores and updates driver locations while they are online, and passenger location at the time of request.
+ 3. Components of the Backend
 
-6. Trip Management Service
-   Manages the status of a trip (Pending → Accepted → Started → Completed / Cancelled).
+| Component            | Main job                                      | Notes |
+|----------------------|-----------------------------------------------|-------|
+| Authentication       | Register/login students and drivers          | Role-based (passenger or driver) |
+| Ride Requests        | Create and store a new ride request          | Pickup location + destination |
+| Matching / Dispatch  | Find nearest available online driver         | Core logic of the app |
+| Real-time Updates    | Push status and location changes             | Driver accepts, trip progress |
+| Trip Management      | Move trip through statuses                   | Pending → Accepted → Started → Completed |
+| Shared concerns      | Validation, error handling, logging          | Used by every component |
 
-7. Database
-   Stores users, ride requests, trip history, and driver availability.
+A single ride request touches Authentication (is the student logged in?), Ride Requests (save it), and Matching (find a driver).
 
-  3. Why We Chose This Technology Approach
+ 4. Why We Chose This Technology Approach
 
-We chose a Backend-as-a-Service (Firebase) approach for the MVP instead of building a full custom backend from scratch.
+We chose Node.js + Express as a modular monolith.
 
-Reasons:
-- Faster to build for a student team with limited time.
-- Built-in authentication, real-time database, and push notifications.
-- Reduces the amount of server code we need to write and maintain.
-- Free tier is sufficient for a campus pilot.
-- Works well with Flutter (our planned mobile framework).
+- Both team members already know JavaScript, so we can build features instead of learning a new language.
+- Express gives clear routes, middleware, and controllers — perfect for practicing layers and steps.
+- A modular monolith keeps the system simple for a two-person team while still separating Auth, Rides, Matching, and Trips into clear modules.
+- It works well with PostgreSQL for relational ride and user data.
 
-This allows us to focus more on the matching logic and user experience rather than infrastructure setup.
+This approach lets us focus on the matching logic and trip flow while still following a proper layered structure.
