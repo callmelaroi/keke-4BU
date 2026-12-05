@@ -1,75 +1,63 @@
 02-architecture.md
-
-BU-SEN 209  Second Assignment
-Member Two
-Project: CampusRide  Keke App for Babcock University
+BU-SEN 209 | Architectural Layers and Steps**  
+Member Two  
+Project: CampusRide – On-Demand Keke for Babcock University
 
  1. Shape-of-System Decision and Reason
 
-Decision: Client-Server with Real-time Database (Mobile App →
-Firebase)
+Decision: Modular monolith (one Node.js + Express application with clear modules).
 
-Reason:
+Reason: 
+We are a team of two building an MVP. The main features are authentication, ride requests, matching, and trip status.  
+- A pure monolith would mix all the code together.  
+- Microservices would require deploying and monitoring several services — too much for two students.  
+- A modular monolith gives us one deployable unit with clear boundaries. We can later extract a module (e.g. Matching) into its own service if it needs to scale separately.
 
-CampusRide needs real-time features (driver location updates, instant
-request notifications, and trip status changes). A traditional
-request-response REST API alone would be slower and more complex for
-these use cases.
+ADR-001: Use a modular monolith.
 
-Using Firebase (Firestore + Cloud Messaging) gives us real-time updates
-out of the box. The mobile app (Flutter) communicates directly with
-Firebase services. This shape is simpler and more suitable for an MVP
-than building and hosting our own Node.js + WebSocket server.
+2. Database Decision and Hosting Plan
 
-2. Database Decision and How We Plan to Host It
+Database: PostgreSQL
 
-Database Decision: Firebase Firestore (NoSQL document database)
+Why PostgreSQL:
+- Ride data is relational (users, rides, drivers, trip history).
+- We need transactions (example: when a driver accepts a ride, mark the driver as busy).
+- Good documentation and free managed options exist.
+- We can keep it behind the model layer so we can change it later if needed.
 
-Why:
+Hosting plan:
+1. Push code to GitHub.  
+2. Use a managed platform (Render or Railway).  
+3. The platform builds and runs the Express app.  
+4. Add a managed PostgreSQL database and set the connection string as an environment variable.  
+5. Get a public HTTPS URL.
 
--   Good for real-time location and status updates.
--   Flexible schema (easy to change as we learn during the pilot).
--   Built-in security rules for controlling who can read/write data.
--   Scales automatically for a campus-sized user base.
+This removes server management so we can focus on features. We record this as **ADR-002: Use PostgreSQL on a managed platform.
 
-Hosting:
+3. What to Buy and What to Build
 
-Fully hosted by Google (Firebase). We do not need to manage any servers.
-The free Spark plan is enough for development and a small pilot. If the
-app grows, we can move to the Blaze (pay-as-you-go) plan.
+| Capability              | Decision | Why |
+|-------------------------|----------|-----|
+| Authentication          | Buy      | Security is hard to get right |
+| Maps & Geolocation      | Buy      | Accurate location and distance calculation |
+| Push notifications      | Buy      | Reliable delivery is specialised |
+| Hosting + PostgreSQL    | Buy      | Less operational work for two students |
+| Matching logic          | Build    | Core unique feature of CampusRide |
+| Ride request & trip flow| Build    | This is the product |
+| Validation & error handling | Build | Specific to our rules |
 
- 3. What to Buy and What to Build
+Rule: Build what makes CampusRide different. Buy what is common, risky, or already solved well by others.
 
-  -----------------------------------------------------------------------
-  Item                    Decision                Reason
-  ----------------------- ----------------------- -----------------------
-  Authentication          Buy (Firebase Auth)     Saves time; handles
-                                                  email/phone login
-                                                  securely
+4. Architecture Decision Records (Summary)
 
-  Real-time database      Buy (Firestore)         Hard and time-consuming
-                                                  to build ourselves
+ADR-001: Use a modular monolith  
+- Context: Team of two, MVP features, changing requirements.  
+- Decision: One Node.js + Express app with clear modules.  
+- Alternatives: Plain monolith or microservices.  
+- Consequence: Simple to deploy; boundaries must be kept.  
 
-  Push notifications      Buy (FCM)               Standard and reliable
-
-  Maps & Geolocation      Buy (Google Maps SDK)   Accurate maps and
-                                                  distance calculation
-
-  Matching logic          Build                   Core unique feature of
-                                                  the app
-
-  Trip status flow        Build                   Specific to our ride
-                                                  request process
-
-  User interface          Build                   We control the
-  (Flutter)                                       experience
-
-  Basic trip history      Build                   Simple feature we can
-                                                  implement ourselves
-  -----------------------------------------------------------------------
-
-Summary
-
-We will buy infrastructure and platform services (authentication,
-database, notifications, and maps) and build the business logic
-(matching, trip flow, and the mobile app).
+ADR-002: Use PostgreSQL as the database 
+- Context: Relational data (users, rides, trips).  
+- Decision: PostgreSQL hosted as a managed service, behind the model layer.  
+- Alternatives: Firebase Firestore or MongoDB.  
+- Consequence: Strong joins and transactions; we manage schema migrations.
